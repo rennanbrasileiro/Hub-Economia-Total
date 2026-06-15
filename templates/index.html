@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Economia Total</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 24px; background: #f4f6fb; }
+      .header { display: flex; justify-content: space-between; align-items: center; }
+      .card { background: #fff; border-radius: 10px; padding: 16px; margin: 12px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+      .score { font-weight: 700; color: #1a7f37; }
+      .meta { color: #555; font-size: 14px; }
+      .pill { background: #e8f0ff; color: #1241a3; padding: 4px 8px; border-radius: 99px; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>Economia Total — Dashboard</h1>
+      <div class="pill">Economia potencial: R$ {{ total_savings }}</div>
+    </div>
+    <p class="meta">Atualizado em {{ now }}</p>
+
+    {% for offer in top_offers %}
+      <div class="card">
+        <h3>{{ offer.title }}</h3>
+        <div class="meta">
+          {{ offer.category }} • {{ offer.merchant }} • expira em {{ offer.expires_at }}
+        </div>
+        <p>
+          De <s>R$ {{ offer.previous_price }}</s> por <strong>R$ {{ offer.current_price }}</strong>
+          {% if offer.coupon_code %} | Cupom: <strong>{{ offer.coupon_code }}</strong>{% endif %}
+          {% if offer.cashback_pct > 0 %} | Cashback: <strong>{{ offer.cashback_pct }}%</strong>{% endif %}
+        </p>
+        <p class="score">Score de oportunidade: {{ offer.opportunity_score }}</p>
+      </div>
+    {% endfor %}
+  </body>
+</html>
