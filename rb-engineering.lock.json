@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "project": "rennanbrasileiro/Hub-Economia-Total",
+  "library": {
+    "repository": "rennanbrasileiro/rb-hub-ai-source-library",
+    "commit": "c59d5430015678920e2bc3ad5c45f091d0751c4d"
+  },
+  "architecture": "Aplicação ou ferramenta com testes e documentação próprios",
+  "assets": [
+    {
+      "id": "pydantic",
+      "purpose": "Avaliar validação dos contratos da API e dados sintéticos",
+      "mode": "candidate",
+      "repo": "pydantic/pydantic",
+      "sha": "960cbd3adc075c133172c2386c9f50c337244084",
+      "license": "MIT"
+    }
+  ]
+}
