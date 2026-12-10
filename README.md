@@ -34,10 +34,9 @@ Acesse:
 - Swagger: `http://127.0.0.1:8000/docs`
 - Dashboard: `http://127.0.0.1:8000/`
 
-## Usuário admin seed
+## Provisionamento local do administrador
 
-- Email: `admin@economiatotal.local`
-- Senha: `admin123`
+Não existe mais administrador com senha padrão na inicialização. Antes de iniciar o serviço, no diretório do projeto e com o servidor parado, execute `python -m app.admin`. Informe um email válido de administrador, uma senha exclusiva de 16 a 200 caracteres e confirme o procedimento. A ferramenta cria uma nova conta administrativa ou redefine uma conta administrativa existente, revogando suas sessões. Não promove contas comuns. O antigo email de demonstração `.local` não é um email válido para login; mantenha essa conta bloqueada e provisione outro email válido. Faça backup local antes de operar em uma base existente; revise administradores e sessões legadas antes de qualquer exposição.
 
 ## Endpoints principais
 
@@ -80,4 +79,4 @@ pytest -q
 
 ## Segurança do piloto local
 
-Cadastro público aceita somente contas comuns. O administrador inicial e os dados seed são exclusivos de demonstração local. **Não exponha este MVP na internet** antes de eliminar credencial inicial fixa, migrar armazenamento de senhas para algoritmo adequado com salt, revisar contas já existentes e validar autorização integral. A correção do cadastro não resolve esses riscos restantes.
+Cadastro público aceita somente contas comuns. Novos hashes usam PBKDF2-HMAC-SHA256 com salt aleatório e 600.000 iterações, sem dependência adicional. Após autenticação válida, hashes SHA-256 legados são atualizados; o antigo hash da senha administrativa pública bloqueia login e sessões antigas dessa conta, sem exclusão de dados. A redefinição explícita revoga tokens. Referência: [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). **Não exponha este MVP na internet** antes de revisar todas as contas administrativas existentes, credenciais legadas, expiração de tokens, limitação de tentativas, dados de demonstração e autorização integral. Não executar provisionamento em base real sem autorização e backup.

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 from enum import Enum
@@ -12,6 +11,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, EmailStr
 from sqlmodel import Field, SQLModel, Session, create_engine, func, select
+
+from app.passwords import hash_password, verify_password, needs_password_upgrade, unsafe_seed_hash
 
 app = FastAPI(title="Economia Total API", version="1.1.0")
 templates = Jinja2Templates(directory="templates")
@@ -237,14 +238,6 @@ def get_session():
         yield session
 
 
-def hash_password(raw: str) -> str:
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
-
-
-def verify_password(raw: str, hashed: str) -> bool:
-    return hash_password(raw) == hashed
-
-
 def score_offer(current: float, previous: float, shipping: float, confidence: float, time_left_hours: float) -> float:
     apparent_discount = max(previous - current, 0) / previous if previous > 0 else 0
     shipping_penalty = min(shipping / max(current, 1), 1)
@@ -269,6 +262,8 @@ def get_current_user(
     user = session.get(User, token.user_id)
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
+    if user.role == Role.ADMIN and unsafe_seed_hash(user.password_hash):
+        raise HTTPException(status_code=401, detail="Administrator password reset required")
     return user
 
 
@@ -343,17 +338,6 @@ def apply_alerts_and_create_notifications(session: Session) -> int:
 def startup() -> None:
     SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
-        admin = session.exec(select(User).where(User.email == "admin@economiatotal.local")).first()
-        if not admin:
-            session.add(
-                User(
-                    email="admin@economiatotal.local",
-                    password_hash=hash_password("admin123"),
-                    role=Role.ADMIN,
-                )
-            )
-            session.commit()
-
         if session.exec(select(Source)).first() is None:
             session.add_all(
                 [
@@ -526,8 +510,12 @@ def register(data: RegisterInput, session: Session = Depends(get_session)):
 @app.post("/auth/login")
 def login(data: LoginInput, session: Session = Depends(get_session)):
     user = session.exec(select(User).where(User.email == data.email)).first()
-    if not user or not verify_password(data.password, user.password_hash):
+    if not user or (user.role == Role.ADMIN and unsafe_seed_hash(user.password_hash)) or not verify_password(data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    if needs_password_upgrade(user.password_hash):
+        user.password_hash = hash_password(data.password)
+        session.add(user)
 
     token_value = secrets.token_urlsafe(32)
     token = AccessToken(

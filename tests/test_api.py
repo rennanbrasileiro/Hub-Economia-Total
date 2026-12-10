@@ -1,9 +1,31 @@
+import pytest
 from fastapi.testclient import TestClient
+from sqlmodel import Session, create_engine, select
 
-from app.main import app
+import app.main as app_module
+from app.admin import provision_admin
+from app.main import app, User, Role
+
+ADMIN_EMAIL = 'qa-admin@example.com'
+ADMIN_PASSWORD = 'synthetic-only-password-for-tests'
 
 
-client = TestClient(app)
+@pytest.fixture(scope='module', autouse=True)
+def isolated_database(tmp_path_factory):
+    global client
+    db_path = tmp_path_factory.mktemp('economia-test') / 'test.db'
+    test_engine = create_engine(f'sqlite:///{db_path}', connect_args={'check_same_thread': False})
+    previous_engine = app_module.engine
+    app_module.engine = test_engine
+    try:
+        with TestClient(app) as client:
+            with Session(test_engine) as session:
+                assert session.exec(select(User).where(User.role == Role.ADMIN)).first() is None
+                provision_admin(session, ADMIN_EMAIL, ADMIN_PASSWORD)
+            yield
+    finally:
+        app_module.engine = previous_engine
+        test_engine.dispose()
 
 
 def login(email: str, password: str) -> str:
@@ -26,7 +48,7 @@ def test_health_home_and_offers():
 
 
 def test_auth_alert_watchlist_and_notifications_flow():
-    email = "flow_user@economiatotal.local"
+    email = "flow_user@example.com"
     register = client.post("/auth/register", json={"email": email, "password": "123456", "role": "user"})
     assert register.status_code in (200, 400)
 
@@ -43,7 +65,7 @@ def test_auth_alert_watchlist_and_notifications_flow():
     assert watchlist.status_code == 200
     assert isinstance(watchlist.json(), list)
 
-    admin_token = login("admin@economiatotal.local", "admin123")
+    admin_token = login(ADMIN_EMAIL, ADMIN_PASSWORD)
     admin_headers = {"Authorization": f"Bearer {admin_token}"}
     run_alerts = client.post("/alerts/run", headers=admin_headers)
     assert run_alerts.status_code == 200
@@ -54,7 +76,7 @@ def test_auth_alert_watchlist_and_notifications_flow():
 
 
 def test_coupon_subscription_and_affiliate_click():
-    email = "assinante2@economiatotal.local"
+    email = "assinante2@example.com"
     client.post("/auth/register", json={"email": email, "password": "123456", "role": "user"})
 
     token = login(email, "123456")
@@ -74,7 +96,7 @@ def test_coupon_subscription_and_affiliate_click():
 
 
 def test_admin_sources_ingestion_offer_create_and_analytics():
-    admin_token = login("admin@economiatotal.local", "admin123")
+    admin_token = login(ADMIN_EMAIL, ADMIN_PASSWORD)
     headers = {"Authorization": f"Bearer {admin_token}"}
 
     list_sources = client.get("/sources", headers=headers)
