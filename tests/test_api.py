@@ -116,3 +116,10 @@ def test_admin_sources_ingestion_offer_create_and_analytics():
     analytics = client.get("/analytics/summary")
     assert analytics.status_code == 200
     assert "offers_total" in analytics.json()
+
+
+def test_public_registration_cannot_grant_admin():
+    response = client.post("/auth/register", json={
+        "email": "admin-denied@example.com", "password": "synthetic-test-password", "role": "admin",
+    })
+    assert response.status_code == 403

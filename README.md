@@ -77,3 +77,7 @@ pytest -q
 ```
 
 > Se o ambiente bloquear download de dependências (proxy/rede), rode os testes em um ambiente com acesso ao PyPI.
+
+## Segurança do piloto local
+
+Cadastro público aceita somente contas comuns. O administrador inicial e os dados seed são exclusivos de demonstração local. **Não exponha este MVP na internet** antes de eliminar credencial inicial fixa, migrar armazenamento de senhas para algoritmo adequado com salt, revisar contas já existentes e validar autorização integral. A correção do cadastro não resolve esses riscos restantes.

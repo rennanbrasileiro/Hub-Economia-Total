@@ -512,9 +512,11 @@ def dashboard(request: Request, session: Session = Depends(get_session)):
 
 @app.post("/auth/register")
 def register(data: RegisterInput, session: Session = Depends(get_session)):
+    if data.role != Role.USER:
+        raise HTTPException(status_code=403, detail="Public registration is restricted to user accounts")
     if session.exec(select(User).where(User.email == data.email)).first():
         raise HTTPException(status_code=400, detail="Email already exists")
-    user = User(email=data.email, password_hash=hash_password(data.password), role=data.role)
+    user = User(email=data.email, password_hash=hash_password(data.password), role=Role.USER)
     session.add(user)
     session.commit()
     session.refresh(user)

@@ -3,7 +3,7 @@
   "project": "rennanbrasileiro/Hub-Economia-Total",
   "library": {
     "repository": "rennanbrasileiro/rb-hub-ai-source-library",
-    "commit": "c59d5430015678920e2bc3ad5c45f091d0751c4d"
+    "commit": "4c046790a6a35510bc6c619c44784f2ad40c0730"
   },
   "architecture": "Aplicação ou ferramenta com testes e documentação próprios",
   "assets": [
